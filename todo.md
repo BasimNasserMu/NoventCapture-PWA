@@ -10,7 +10,7 @@
 ## Core Components
 - [x] Landing screen with gradient background
 - [x] Feature cards with icons and descriptions
-- [ ] QR code scanner component (web-based)
+- [x] QR code scanner component with camera API (COMPLETED)
 - [x] Device registration form
 - [x] Badge scanning interface
 - [x] Session display and management
@@ -18,7 +18,7 @@
 - [x] Navigation structure
 
 ## Functionality
-- [ ] QR code scanning using web camera API
+- [x] QR code scanning using web camera API (COMPLETED)
 - [x] Device registration flow (UI)
 - [x] Badge scanning and validation (UI)
 - [x] Session management with auto-logout (UI)
@@ -26,6 +26,7 @@
 - [x] Location/event management (UI)
 - [x] Entry/Exit tracking (UI)
 - [ ] Sound and vibration feedback (web notifications)
+- [x] Remove manual data entry - camera-only scanning (COMPLETED)
 
 ## Internationalization
 - [ ] Set up i18n for English and Arabic

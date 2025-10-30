@@ -1,8 +1,8 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
-import { QrCodeIcon, AlertCircle, CheckCircle, Info } from "lucide-react";
+import { AlertCircle, CheckCircle, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import QRScanner from "@/components/QRScanner";
 
 interface RegistrationResult {
   type: "success" | "error" | "info";
@@ -19,29 +19,11 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [registrationResult, setRegistrationResult] =
     useState<RegistrationResult | null>(null);
-  const [deviceId, setDeviceId] = useState("Loading...");
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [deviceId, setDeviceId] = useState("DEVICE-" + Math.random().toString(36).substr(2, 9).toUpperCase());
+  const [showScanner, setShowScanner] = useState(true);
 
-  useEffect(() => {
-    // Generate a device ID
-    const id = `DEVICE-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
-    setDeviceId(id);
-  }, []);
-
-  const handleQRCodeInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setQrCodeData(e.target.value);
-  };
-
-  const handleRegister = async () => {
-    if (!qrCodeData.trim()) {
-      setRegistrationResult({
-        type: "error",
-        title: "Missing QR Code",
-        message: "Please enter or scan a QR code to register",
-      });
-      return;
-    }
-
+  const handleQRCodeScanned = async (data: string) => {
+    setQrCodeData(data);
     setIsLoading(true);
     setRegistrationResult(null);
 
@@ -55,7 +37,7 @@ export default function Login() {
         message: "Device registered successfully. You can now proceed to scanning.",
         employeeName: "Scanner Device",
         eventName: "Event 2024",
-        scannerCode: qrCodeData,
+        scannerCode: data,
       });
 
       // Auto-navigate after success
@@ -73,17 +55,12 @@ export default function Login() {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target?.result as string;
-        // Extract text from image (simplified)
-        setQrCodeData(result.substring(0, 50));
-      };
-      reader.readAsText(file);
-    }
+  const handleScannerError = (error: string) => {
+    setRegistrationResult({
+      type: "error",
+      title: "Camera Error",
+      message: error,
+    });
   };
 
   return (
@@ -91,7 +68,7 @@ export default function Login() {
       {/* Header */}
       <div className="bg-gradient-primary text-white p-6 rounded-b-2xl shadow-lg">
         <h1 className="text-3xl font-bold mb-2">Device Registration</h1>
-        <p className="text-white text-opacity-90">Register your scanning device</p>
+        <p className="text-white text-opacity-90">Scan QR code to register your device</p>
       </div>
 
       {/* Content */}
@@ -145,66 +122,32 @@ export default function Login() {
           </div>
         )}
 
-        {/* QR Code Input Section */}
-        <div className="flex-1 flex flex-col gap-4">
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">
-              QR Code Data
-            </label>
-            <Input
-              type="text"
-              placeholder="Scan or paste QR code data here"
-              value={qrCodeData}
-              onChange={handleQRCodeInput}
-              className="w-full"
-              disabled={isLoading}
+        {/* QR Scanner */}
+        {showScanner && !registrationResult && (
+          <div className="flex-1 flex flex-col gap-4 mb-4">
+            <QRScanner
+              onScan={handleQRCodeScanned}
+              onError={handleScannerError}
+              isActive={!isLoading}
+              title="Scan Device Registration QR Code"
+              description="Point your camera at the QR code to register"
             />
           </div>
+        )}
 
-          {/* Camera/Upload Option */}
-          <div className="flex gap-2">
+        {/* Action Buttons */}
+        {!registrationResult && (
+          <div className="flex gap-3">
             <Button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => navigate("/landing")}
               variant="outline"
               className="flex-1"
               disabled={isLoading}
             >
-              <QrCodeIcon className="w-4 h-4 mr-2" />
-              Upload Image
+              Back
             </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileUpload}
-              className="hidden"
-            />
           </div>
-
-          {/* Info Text */}
-          <p className="text-xs text-gray-500 text-center">
-            Scan a QR code or paste the registration data to continue
-          </p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex gap-3 mt-6">
-          <Button
-            onClick={() => navigate("/landing")}
-            variant="outline"
-            className="flex-1"
-            disabled={isLoading}
-          >
-            Back
-          </Button>
-          <Button
-            onClick={handleRegister}
-            className="flex-1 btn-primary"
-            disabled={isLoading || !qrCodeData.trim()}
-          >
-            {isLoading ? "Registering..." : "Register Device"}
-          </Button>
-        </div>
+        )}
       </div>
     </div>
   );

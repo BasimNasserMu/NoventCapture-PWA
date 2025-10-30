@@ -1,7 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
 import {
-  QrCodeIcon,
   AlertCircle,
   CheckCircle,
   Info,
@@ -10,7 +9,7 @@ import {
   Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import QRScanner from "@/components/QRScanner";
 
 interface ScanResult {
   type: "success" | "error" | "info";
@@ -34,9 +33,6 @@ export default function Scan() {
   const [location, setLocation] = useState("Main Gate");
   const [isEditing, setIsEditing] = useState(false);
   const [scanDirection, setScanDirection] = useState<"Entry" | "Exit">("Entry");
-  const [badgeData, setBadgeData] = useState("");
-  const [isScanning, setIsScanning] = useState(false);
-  const [autoScan, setAutoScan] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [sessionInfo, setSessionInfo] = useState<SessionInfo>({
     isLoggedIn: true,
@@ -45,33 +41,8 @@ export default function Scan() {
     loginTime: "10:30 AM",
     autoLogoutTime: "4:15 PM",
   });
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-hide success notifications
-  useEffect(() => {
-    if (scanResult && scanResult.type === "success") {
-      const timeoutId = setTimeout(() => {
-        setScanResult(null);
-      }, 4000);
-      return () => clearTimeout(timeoutId);
-    }
-  }, [scanResult]);
-
-  const handleBadgeInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setBadgeData(e.target.value);
-  };
-
-  const handleScan = async () => {
-    if (!badgeData.trim()) {
-      setScanResult({
-        type: "error",
-        title: "Missing Badge Data",
-        message: "Please scan or enter badge data",
-      });
-      return;
-    }
-
-    setIsScanning(true);
+  const handleQRCodeScanned = async (badgeData: string) => {
     setScanResult(null);
 
     try {
@@ -87,36 +58,25 @@ export default function Scan() {
         timestamp: new Date().toLocaleTimeString(),
       });
 
-      // Clear input after successful scan
-      setBadgeData("");
-
-      // Auto-scan next if enabled
-      if (autoScan) {
-        setTimeout(() => {
-          // Ready for next scan
-        }, 1500);
-      }
+      // Auto-hide success notifications
+      setTimeout(() => {
+        setScanResult(null);
+      }, 4000);
     } catch (error) {
       setScanResult({
         type: "error",
         title: "Scan Failed",
         message: "Failed to process badge. Please try again.",
       });
-    } finally {
-      setIsScanning(false);
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target?.result as string;
-        setBadgeData(result.substring(0, 50));
-      };
-      reader.readAsText(file);
-    }
+  const handleScannerError = (error: string) => {
+    setScanResult({
+      type: "error",
+      title: "Scanner Error",
+      message: error,
+    });
   };
 
   const handleLogout = () => {
@@ -214,13 +174,13 @@ export default function Scan() {
             Location
           </label>
           {isEditing ? (
-            <Input
+            <input
               type="text"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               onBlur={() => setIsEditing(false)}
               autoFocus
-              className="w-full"
+              className="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary"
             />
           ) : (
             <div
@@ -260,65 +220,23 @@ export default function Scan() {
           </div>
         </div>
 
-        {/* Badge Input Section */}
+        {/* QR Scanner */}
         <div className="flex-1 flex flex-col gap-3 mb-4">
-          <label className="block text-sm font-semibold text-gray-700">
-            Badge Data
-          </label>
-          <Input
-            type="text"
-            placeholder="Scan badge here"
-            value={badgeData}
-            onChange={handleBadgeInput}
-            onKeyPress={(e) => e.key === "Enter" && handleScan()}
-            className="w-full"
-            disabled={isScanning}
-            autoFocus
+          <QRScanner
+            onScan={handleQRCodeScanned}
+            onError={handleScannerError}
+            isActive={true}
+            title="Scan Attendee Badge"
+            description="Point your camera at the badge QR code"
           />
-
-          {/* Upload Option */}
-          <Button
-            onClick={() => fileInputRef.current?.click()}
-            variant="outline"
-            disabled={isScanning}
-          >
-            <QrCodeIcon className="w-4 h-4 mr-2" />
-            Upload Badge Image
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileUpload}
-            className="hidden"
-          />
-
-          {/* Auto-Scan Toggle */}
-          <label className="flex items-center gap-2 p-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={autoScan}
-              onChange={(e) => setAutoScan(e.target.checked)}
-              className="w-4 h-4"
-            />
-            <span className="text-sm text-gray-700">Auto-scan next badge</span>
-          </label>
         </div>
 
         {/* Action Buttons */}
         <div className="flex gap-2">
           <Button
-            onClick={handleScan}
-            className="flex-1 btn-primary"
-            disabled={isScanning || !badgeData.trim()}
-          >
-            {isScanning ? "Scanning..." : "Scan Badge"}
-          </Button>
-          <Button
             onClick={handleLogout}
             variant="outline"
             className="flex-1"
-            disabled={isScanning}
           >
             <LogOut className="w-4 h-4 mr-2" />
             Logout
